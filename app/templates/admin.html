@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Admin — Dairy Farm Management{% endblock %}
+{% block body %}
+<header class="nav"><a href="/" class="brand">Dairy Farm</a><nav><span>Admin</span></nav></header>
+<main class="section admin">
+  <h2>Customer inquiries ({{ inquiries|length }})</h2>
+  {% if not inquiries %}<p>No inquiries yet.</p>{% else %}
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Received (IST)</th><th>Name</th><th>Phone</th><th>Email</th><th>Order</th><th>Total</th><th>Message</th><th></th></tr></thead>
+    <tbody>
+    {% for i in inquiries %}
+      <tr class="{{ 'done' if i.handled }}" data-id="{{ i.id }}">
+        <td>{{ i.created_at|ist('%d %b, %I:%M %p') }}</td>
+        <td>{{ i.name }}</td>
+        <td><a href="tel:{{ i.phone }}">{{ i.phone }}</a></td>
+        <td>{{ i.email or '—' }}</td>
+        <td>
+          {% if i.items %}
+            <ul class="items-list">
+            {% for it in i.items %}
+              <li>{{ it.name }} — {{ it.quantity|qty }} {{ it.unit }} <small>(₹{{ it.subtotal|inr }})</small></li>
+            {% endfor %}
+            </ul>
+          {% else %}{{ i.product }}{% endif %}
+        </td>
+        <td class="total-cell">{% if i.total %}₹{{ i.total|inr }}{% else %}—{% endif %}</td>
+        <td>{{ i.message or '—' }}</td>
+        <td class="row-actions">
+          <button class="btn small" data-act="toggle">{{ 'Reopen' if i.handled else 'Mark done' }}</button>
+          <button class="btn small ghost" data-act="delete">Delete</button>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>{% endif %}
+
+  <h2 class="sub">Products &amp; prices</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Product</th><th>Price (₹)</th><th>Per unit</th><th>Available</th><th></th></tr></thead>
+    <tbody>
+    {% for p in products %}
+      <tr class="p-edit" data-pid="{{ p.id }}">
+        <td>{{ p.name }}</td>
+        <td><input type="number" name="price" min="0" step="0.5" value="{{ p.price }}"></td>
+        <td>{{ p.unit }}</td>
+        <td><input type="checkbox" name="avail" {{ 'checked' if p.is_available }}></td>
+        <td><button class="btn small" data-save>Save</button> <span class="saved"></span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</main>
+<script>
+document.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', async () => {
+  const row = btn.closest('tr'), id = row.dataset.id;
+  if (btn.dataset.act === 'delete') {
+    if (!confirm('Delete this inquiry?')) return;
+    const r = await fetch('/api/admin/inquiries/' + id, {method: 'DELETE'});
+    if (r.ok) row.remove();
+  } else {
+    const r = await fetch('/api/admin/inquiries/' + id, {method: 'PATCH'});
+    if (r.ok) location.reload();
+  }
+}));
+document.querySelectorAll('[data-save]').forEach(btn => btn.addEventListener('click', async () => {
+  const row = btn.closest('tr'), note = row.querySelector('.saved');
+  const body = {
+    price: parseFloat(row.querySelector('[name=price]').value),
+    is_available: row.querySelector('[name=avail]').checked,
+  };
+  const r = await fetch('/api/admin/products/' + row.dataset.pid, {
+    method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  note.textContent = r.ok ? '✓ Saved' : 'Invalid values';
+  setTimeout(() => note.textContent = '', 2500);
+}));
+</script>
+{% endblock %}

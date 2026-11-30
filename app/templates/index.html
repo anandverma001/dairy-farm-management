@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="nav">
+  <a href="#top" class="brand">Dairy Farm</a>
+  <nav><a href="#produce">Produce</a><a href="#farm">The Farm</a><a href="#contact">Contact</a></nav>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <p class="eyebrow">Milked at dawn, delivered by morning</p>
+    <h1>Milk that still remembers the field.</h1>
+    <p class="lead">Dairy Farm has been raising cows, churning curd and ghee, and pressing paneer by hand for three generations. No additives, no shortcuts — just what the cow gave us that morning.</p>
+    <div class="actions">
+      <a class="btn" href="#produce">See our produce</a>
+      <a class="btn ghost" href="#contact">Order for your family</a>
+    </div>
+  </section>
+
+  <section id="produce" class="section">
+    <p class="eyebrow">Our Produce</p>
+    <h2>Five things we make well</h2>
+    <div class="grid">
+      {% for p in products %}
+      <article class="card"><h3>{{ p.name }}</h3><p>{{ p.description }}</p><p class="price">₹{{ p.price|inr }} <span>/ {{ p.unit }}</span></p></article>
+      {% endfor %}
+      <article class="card cta">
+        <h3>Want it fresh at your door?</h3>
+        <p>We deliver locally in the early morning round. Tell us what you need below.</p>
+        <a class="btn" href="#contact">Get in touch</a>
+      </article>
+    </div>
+  </section>
+
+  <section id="farm" class="section alt">
+    <p class="eyebrow">The Farm</p>
+    <h2>Same fields, same cows, three generations of hands</h2>
+    <p>Dairy Farm started with four cows and a single milk can. Today the herd has grown, but the way we work hasn't: cows graze on our own pasture, milking happens twice a day, and everything you buy from us was still on the farm that morning.</p>
+    <ul class="ticks">
+      <li>No preservatives, no powder, no shortcuts</li>
+      <li>Cows raised on open pasture, not stalls</li>
+      <li>Small daily batches — never stockpiled</li>
+    </ul>
+  </section>
+
+  <section id="contact" class="section">
+    <p class="eyebrow">Say Hello</p>
+    <h2>Order, ask, or just say hello</h2>
+    <p>Fill in the form and we'll get back to you the same day. For same-day delivery, write to us before 7am.</p>
+    <form id="inquiry-form" class="form" novalidate>
+      <label>Name<input name="name" required minlength="2" autocomplete="name"></label>
+      <label>Phone<input name="phone" type="tel" required autocomplete="tel"></label>
+      <label>Email (optional)<input name="email" type="email" autocomplete="email"></label>
+      <fieldset class="order">
+        <legend>What would you like?</legend>
+        {% for p in products %}
+        <div class="order-row" data-id="{{ p.id }}" data-price="{{ p.price }}">
+          <div class="o-info"><strong>{{ p.name }}</strong><span>₹{{ p.price|inr }} / {{ p.unit }}</span></div>
+          <div class="qty">
+            <button type="button" data-d="-1" aria-label="Less {{ p.name }}">−</button>
+            <input type="number" min="0" max="100" step="0.5" value="0" inputmode="decimal" aria-label="Quantity of {{ p.name }} in {{ p.unit }}">
+            <button type="button" data-d="1" aria-label="More {{ p.name }}">+</button>
+          </div>
+          <div class="o-sub">₹0</div>
+        </div>
+        {% endfor %}
+        <div class="order-total"><span>Estimated total</span><strong id="order-total">₹0</strong></div>
+        <p class="hint">Quantities are in each product's unit (e.g. litres or kg). We'll confirm the final amount when we call you.</p>
+      </fieldset>
+      <label>Message (optional)<textarea name="message" rows="4" maxlength="1000"></textarea></label>
+      <button class="btn" type="submit">Send message</button>
+      <p id="form-status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <p>© Dairy Farm. Fresh every day.</p>
+  <p>Cow Milk · Curd · Ghee · Buttermilk · Paneer</p>
+</footer>
+
+<script src="{{ url_for('static', path='app.js') }}"></script>
+{% endblock %}
